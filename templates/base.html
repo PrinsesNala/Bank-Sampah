@@ -1,0 +1,13 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} • Bank Sampah Digital</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head><body>
+{% if user %}
+<div class="shell"><aside class="side"><div class="brand">♻ BANK SAMPAH<small>SIRKULAR • DIGITAL</small></div><div class="navlabel">MENU {{ user.role|upper }}</div><nav class="nav">
+{% for label,link in menus %}<a class="{{ 'active' if request.endpoint==link else '' }}" href="{{ url_for(link) }}">{{ label }}</a>{% endfor %}
+</nav><div class="sidefoot">BANK SAMPAH • BERSIH BERSAMA</div></aside>
+<main class="main"><div class="top"><div><div class="eyebrow">{{ user.role|upper }} AREA</div><h1>{{ title }}</h1></div><div class="user">● <b>{{ user.nama }}</b> &nbsp; <a class="muted" href="{{ url_for('logout') }}">Keluar</a></div></div>
+{% with msgs=get_flashed_messages(with_categories=true) %}{% for category,m in msgs %}<div class="notice {{ 'error' if category=='error' else '' }}">{{ m }}</div>{% endfor %}{% endwith %}
+{{ content|safe }}
+</main></div>
+{% else %}{{ content|safe }}{% endif %}
+</body></html>

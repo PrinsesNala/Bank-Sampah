@@ -1,0 +1,101 @@
+<div class="module-intro">
+  <div>
+    <h2>{{ module_title }}</h2>
+    <p>Kelola data modul ini. Perubahan disimpan langsung ke database.</p>
+  </div>
+</div>
+
+{% for section in sections %}
+  <section class="panel module-section">
+    <div class="section-heading">
+      <div>
+        <h3>{{ section.title }}</h3>
+        {% if section.key == 'user' %}<p>Kata sandi selalu disimpan sebagai hash dan tidak pernah ditampilkan.</p>{% endif %}
+        {% if section.key == 'detail' %}<p>Subtotal dan kategori mengikuti harga pengepul yang dipilih.</p>{% endif %}
+      </div>
+      {% if is_admin %}<a class="btn alt" href="#tambah-{{ section.key }}">Tambah data</a>{% endif %}
+    </div>
+
+    {% if is_admin %}
+      <details class="module-form" id="tambah-{{ section.key }}" open>
+        <summary>{{ 'Ubah' if section.editing else 'Tambah' }} {{ section.title|lower }}</summary>
+        <form method="post" action="{{ url_for(module_endpoint) }}" class="formgrid module-fields">
+          <input type="hidden" name="record_type" value="{{ section.key }}">
+          <input type="hidden" name="operation" value="{{ 'update' if section.editing else 'create' }}">
+          {% if section.editing %}<input type="hidden" name="record_id" value="{{ section.editing[section.pk] }}">{% endif %}
+          {% for item in section.fields %}
+            <div class="field">
+              <label for="{{ section.key }}-{{ item.name }}">{{ item.label }}</label>
+              {% if item.kind in ('select', 'select_optional') %}
+                <select id="{{ section.key }}-{{ item.name }}" name="{{ item.name }}" {% if item.required %}required{% endif %}>
+                  {% if item.kind == 'select_optional' %}<option value="">— Tidak ditentukan —</option>{% endif %}
+                  {% for option in item.options %}
+                    <option value="{{ option.id }}" {% if section.editing and section.editing.get(item.name)|string == option.id|string %}selected{% endif %}>{{ option.label }}</option>
+                  {% endfor %}
+                </select>
+              {% elif item.kind == 'textarea' %}
+                <textarea id="{{ section.key }}-{{ item.name }}" name="{{ item.name }}" rows="3" {% if item.required %}required{% endif %}>{{ section.editing.get(item.name, '') if section.editing else '' }}</textarea>
+              {% else %}
+                <input id="{{ section.key }}-{{ item.name }}" name="{{ item.name }}"
+                  type="{{ 'number' if item.kind == 'decimal' else item.kind }}"
+                  {% if item.kind == 'decimal' %}min="0" step="0.01"{% endif %}
+                  value="{{ section.editing.get(item.name, '') if section.editing and item.kind != 'password' else '' }}"
+                  {% if item.required and not (item.kind == 'password' and section.editing) %}required{% endif %}
+                  {% if item.kind == 'password' and section.editing %}autocomplete="new-password" placeholder="Kosongkan agar kata sandi tetap"{% endif %}>
+              {% endif %}
+            </div>
+          {% endfor %}
+          <div class="actions module-actions">
+            <button type="submit">{{ 'Simpan perubahan' if section.editing else 'Tambah data' }}</button>
+            {% if section.editing %}<a class="btn alt" href="{{ url_for(module_endpoint) }}">Batal</a>{% endif %}
+          </div>
+        </form>
+      </details>
+    {% endif %}
+
+    <div class="table-wrap">
+      <table class="module-table">
+        <thead><tr>{% for key, label in section.columns %}<th>{{ label }}</th>{% endfor %}{% if is_admin or section.key in ('setoran', 'penarikan') and user.role in ('petugas', 'admin') %}<th>Aksi</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for row in section.rows %}
+            <tr>
+              {% for key, label in section.columns %}
+                <td>
+                  {% if key in ('saldo', 'total_harga', 'jumlah_penarikkan', 'harga_per_kg', 'subtotal') %}
+                    {{ row[key]|rp }}
+                  {% elif key in ('status_akun', 'status_setoran', 'status_penarikkan') %}
+                    <span class="pill {{ row[key] }}">{{ row[key] }}</span>
+                  {% else %}
+                    {{ row[key] if row[key] is not none else '—' }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+              {% if is_admin or section.key in ('setoran', 'penarikan') and user.role in ('petugas', 'admin') %}
+                <td class="row-actions">
+                  {% if section.key == 'setoran' and user.role in ('petugas', 'admin') and row.status_setoran == 'menunggu' %}
+                    <form method="post" action="{{ url_for('deposit_action', sid=row._id, action='disetujui') }}"><button type="submit">Setujui</button></form>
+                    <form method="post" action="{{ url_for('deposit_action', sid=row._id, action='ditolak') }}"><button class="btn red" type="submit">Tolak</button></form>
+                  {% elif section.key == 'penarikan' and user.role in ('petugas', 'admin') and row.status_penarikkan == 'menunggu' %}
+                    <form method="post" action="{{ url_for('withdraw_action', wid=row._id, action='disetujui') }}"><button type="submit">Setujui</button></form>
+                    <form method="post" action="{{ url_for('withdraw_action', wid=row._id, action='ditolak') }}"><button class="btn red" type="submit">Tolak</button></form>
+                  {% endif %}
+                  {% if is_admin %}
+                    <a class="btn alt" href="{{ url_for(module_endpoint, edit=section.key, id=row._id) }}">Edit</a>
+                    <form method="post" action="{{ url_for(module_endpoint) }}" onsubmit="return confirm('Yakin ingin menghapus data ini?')">
+                      <input type="hidden" name="record_type" value="{{ section.key }}">
+                      <input type="hidden" name="operation" value="delete">
+                      <input type="hidden" name="record_id" value="{{ row._id }}">
+                      <button class="btn red" type="submit">Hapus</button>
+                    </form>
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% else %}
+            <tr><td colspan="{{ section.columns|length + (1 if is_admin or section.key in ('setoran', 'penarikan') and user.role in ('petugas', 'admin') else 0) }}" class="empty">Belum ada data.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endfor %}

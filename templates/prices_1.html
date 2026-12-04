@@ -1,0 +1,43 @@
+<div class="prices-page">
+  <div class="prices-heading">
+    <div>
+      <h2>Daftar harga sampah per pengepul</h2>
+      <p>Bandingkan harga beli setiap kategori berdasarkan mitra pengepul • harga dalam rupiah per kilogram</p>
+    </div>
+    <span class="prices-tag">DAFTAR HARGA</span>
+  </div>
+
+  <div class="prices-note">Setiap pengepul memiliki daftar harga sendiri. Gunakan nama pengepul sebagai kelompok utama.</div>
+
+  <div class="collector-grid">
+    {% for collector, items in rows|groupby('id_pengepul') %}
+      {% set first = items|first %}
+      <section class="collector-card">
+        <header class="collector-head">
+          <div class="collector-icon">♙</div>
+          <div>
+            <h3>PENGEPUL {{ first.nama_pengepul|upper }}</h3>
+            <small>ID Pengepul {{ first.id_pengepul }}</small>
+          </div>
+        </header>
+        <div class="collector-body">
+          <div class="price-row price-labels">
+            <span>KATEGORI</span><span>HARGA PER KG</span>
+          </div>
+          {% for item in items %}
+            <div class="price-row">
+              <strong>{{ item.nama_jenis }}</strong>
+              <b>{{ item.harga_per_kg|rp }}</b>
+            </div>
+          {% else %}
+            <div class="empty">Belum ada harga untuk pengepul ini.</div>
+          {% endfor %}
+          <small class="price-updated">Pembaruan harga: {{ items|map(attribute='tanggal_update')|max }}</small>
+        </div>
+      </section>
+    {% else %}
+      <div class="panel empty">Belum ada data harga sampah.</div>
+    {% endfor %}
+  </div>
+  <p class="prices-footnote">Harga mengikuti data tabel harga_sampah dan dapat diperbarui sesuai kebijakan masing-masing pengepul.</p>
+</div>
